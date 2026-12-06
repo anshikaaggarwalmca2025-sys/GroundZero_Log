@@ -1,0 +1,171 @@
+<!-- =========================================================================
+     PROJECT: GroundZero Log (Field Comms & Incident Logbook)
+     FILE:    templates/dashboard.html
+     PURPOSE: Displays SITREP summary counts and the live incident log table.
+     ========================================================================= -->
+{% extends "base.html" %}
+
+{% block title %}Command Dashboard — GroundZero Log{% endblock %}
+
+{% block content %}
+<div class="section-header">
+    <h2>Active Situation Reports (SITREPs)</h2>
+    <p>Live operational overview of field communications, equipment, logistics, and sector alerts.</p>
+</div>
+{% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+        {% for category, message in messages %}
+            <div class="alert alert-{{ category }}">{{ message }}</div>
+        {% endfor %}
+    {% endif %}
+{% endwith %}
+
+<!-- Summary Cards calculated cleanly from the incidents list -->
+<div class="stats-grid">
+    <div class="stat-card">
+        <div class="stat-label">Total SITREPs</div>
+        <div class="stat-value">{{ incidents | length }}</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-label">Critical / High</div>
+        <div class="stat-value">
+            {{ incidents | selectattr("severity", "in", ["Critical", "High"]) | list | length }}
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-label">Open / In Progress</div>
+        <div class="stat-value">
+            {{ incidents | rejectattr("status", "equalto", "Resolved") | list | length }}
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-label">Resolved</div>
+        <div class="stat-value">
+            {{ incidents | selectattr("status", "equalto", "Resolved") | list | length }}
+        </div>
+    </div>
+</div>
+<!-- Visual Breakdown: Category & Severity -->
+{% set total_rows = incidents | length %}
+<div class="charts-grid">
+    <div class="chart-panel">
+        <h3 class="panel-title">SITREPs by Category</h3>
+        {% for cat, cnt in category_counts.items() %}
+            {% set pct = ((cnt / total_rows) * 100) | round(0) if total_rows > 0 else 0 %}
+            <div class="bar-row">
+                <div class="bar-meta">
+                    <span>{{ cat }}</span>
+                    <span>{{ cnt }} ({{ pct | int }}%)</span>
+                </div>
+                <div class="bar-track">
+                    <div class="bar-fill bar-cat" style="width: {{ pct }}%;"></div>
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+
+    <div class="chart-panel">
+        <h3 class="panel-title">SITREPs by Severity</h3>
+        {% for sev, cnt in severity_counts.items() %}
+            {% set pct = ((cnt / total_rows) * 100) | round(0) if total_rows > 0 else 0 %}
+            <div class="bar-row">
+                <div class="bar-meta">
+                    <span>{{ sev }}</span>
+                    <span>{{ cnt }} ({{ pct | int }}%)</span>
+                </div>
+                <div class="bar-track">
+                    <div class="bar-fill bar-sev-{{ sev | lower }}" style="width: {{ pct }}%;"></div>
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+</div>
+<!-- Search & Filter Bar -->
+<form method="GET" action="{{ url_for('index') }}" class="filter-bar">
+    <input
+        type="text"
+        name="q"
+        value="{{ search_q or '' }}"
+        placeholder="Search title, unit (e.g., Alpha-3), sector, or details..."
+        class="filter-input"
+    />
+
+    <select name="severity" class="filter-select">
+        <option value="">All Severities</option>
+        {% for sev in severities %}
+            <option value="{{ sev }}" {% if severity_filter == sev %}selected{% endif %}>{{ sev }}</option>
+        {% endfor %}
+    </select>
+
+    <select name="status" class="filter-select">
+        <option value="">All Statuses</option>
+        {% for st in statuses %}
+            <option value="{{ st }}" {% if status_filter == st %}selected{% endif %}>{{ st }}</option>
+        {% endfor %}
+    </select>
+
+    <select name="category" class="filter-select">
+        <option value="">All Categories</option>
+        {% for cat in categories %}
+            <option value="{{ cat }}" {% if category_filter == cat %}selected{% endif %}>{{ cat }}</option>
+        {% endfor %}
+    </select>
+
+    <button type="submit" class="btn btn-primary btn-sm">Filter</button>
+    <a href="{{ url_for('index') }}" class="btn btn-secondary btn-sm">Reset</a>
+    <a
+        href="{{ url_for('export_csv', q=search_q, severity=severity_filter, status=status_filter, category=category_filter) }}"
+        class="btn btn-secondary btn-sm"
+    >
+        Export CSV
+    </a>
+</form>
+<!-- Live SITREP Table -->
+<div class="table-panel">
+    <table>
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Incident &amp; Details</th>
+                <th>Unit</th>
+                <th>Sector</th>
+                <th>Category</th>
+                <th>Severity</th>
+                <th>Status</th>
+                <th>Action</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in incidents %}
+            <tr>
+                <td>#{{ item.id }}</td>
+                <td>
+                    <div class="incident-title">{{ item.title }}</div>
+                    <div class="incident-desc">{{ item.description }}</div>
+                </td>
+                <td>{{ item.unit_callsign }}</td>
+                <td>{{ item.sector }}</td>
+                <td>{{ item.category }}</td>
+                <td>
+                    <span class="badge sev-{{ item.severity | lower }}">{{ item.severity }}</span>
+                </td>
+                <td>
+                    <span class="badge status-{{ item.status | lower | replace(' ', '-') }}">
+                        {{ item.status }}
+                    </span>
+                </td>
+                <td>
+                    <a href="{{ url_for('incident_detail', incident_id=item.id) }}" class="btn btn-secondary btn-sm">
+                        Update
+                    </a>
+                </td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="8">No SITREPs logged yet.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

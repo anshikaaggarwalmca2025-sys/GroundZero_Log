@@ -1,0 +1,144 @@
+<!-- =========================================================================
+     PROJECT: GroundZero Log (Field Comms & Incident Logbook)
+     FILE:    templates/incident_detail.html
+     PURPOSE: Displays full SITREP details, status update form, and audit log.
+     ========================================================================= -->
+{% extends "base.html" %}
+
+{% block title %}SITREP #{{ incident.id }} — GroundZero Log{% endblock %}
+
+{% block content %}
+<div class="section-header detail-header">
+    <div>
+        <h2>SITREP #{{ incident.id }}: {{ incident.title }}</h2>
+        <p>
+            Unit <strong>{{ incident.unit_callsign }}</strong> &bull;
+            Sector <strong>{{ incident.sector }}</strong> &bull;
+            Category <strong>{{ incident.category }}</strong>
+        </p>
+    </div>
+    <div class="detail-badges">
+        <span class="badge sev-{{ incident.severity | lower }}">{{ incident.severity }}</span>
+        <span class="badge status-{{ incident.status | lower | replace(' ', '-') }}">
+            {{ incident.status }}
+        </span>
+    </div>
+</div>
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+        {% for category, message in messages %}
+            <div class="alert alert-{{ category }}">{{ message }}</div>
+        {% endfor %}
+    {% endif %}
+{% endwith %}
+
+<div class="detail-grid">
+    <!-- Left Card: Field Report & Resolution Summary -->
+    <div class="form-panel">
+        <h3 class="panel-title">Field Report Summary</h3>
+        <p class="detail-text">{{ incident.description }}</p>
+
+        <div class="meta-block">
+            <div class="meta-label">Logged At</div>
+            <div class="meta-value">{{ incident.created_at }}</div>
+        </div>
+
+        <div class="meta-block">
+            <form
+                method="POST"
+                action="{{ url_for('delete_incident', incident_id=incident.id) }}"
+                onsubmit="return confirm('Permanently delete SITREP #{{ incident.id }} and its entire audit trail?');"
+            >
+                <button type="submit" class="btn btn-danger btn-sm">Delete SITREP</button>
+            </form>
+        </div>
+    </div>
+
+        <div class="meta-block">
+            <div class="meta-label">Logged At</div>
+            <div class="meta-value">{{ incident.created_at }}</div>
+        </div>
+    </div>
+
+    <!-- Right Card: Update Status Form -->
+    <div class="form-panel">
+        <h3 class="panel-title">Update Incident Status</h3>
+        <form method="POST" action="{{ url_for('incident_detail', incident_id=incident.id) }}" class="sitrep-form">
+            <div class="form-group">
+                <label for="status">Status</label>
+                <select id="status" name="status">
+                    {% for st in statuses %}
+                        <option value="{{ st }}" {% if st == incident.status %}selected{% endif %}>
+                            {{ st }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="resolution_note">Resolution / Action Note</label>
+                <input
+                    type="text"
+                    id="resolution_note"
+                    name="resolution_note"
+                    value="{{ incident.resolution_note or '' }}"
+                    placeholder="e.g., Backup repeater brought online"
+                />
+            </div>
+
+            <div class="form-group">
+                <label for="update_note">Audit Log Entry Note</label>
+                <input
+                    type="text"
+                    id="update_note"
+                    name="update_note"
+                    placeholder="e.g., Dispatched field tech team to ridge"
+                />
+            </div>
+
+            <div class="form-actions">
+                <a href="{{ url_for('index') }}" class="btn btn-secondary">Back to Dashboard</a>
+                <button type="submit" class="btn btn-primary">Save Status Update</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Audit Trail Table (`incident_updates`) -->
+<div class="section-header" style="margin-top: 28px;">
+    <h3>Status Audit Trail</h3>
+    <p>Chronological record of status changes and operational notes for SITREP #{{ incident.id }}.</p>
+</div>
+
+<div class="table-panel">
+    <table>
+        <thead>
+            <tr>
+                <th>Timestamp</th>
+                <th>Previous Status</th>
+                <th>New Status</th>
+                <th>Note</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for upd in updates %}
+            <tr>
+                <td>{{ upd.changed_at }}</td>
+                <td>{{ upd.old_status or "—" }}</td>
+                <td>
+                    <span class="badge status-{{ upd.new_status | lower | replace(' ', '-') }}">
+                        {{ upd.new_status }}
+                    </span>
+                </td>
+                <td>{{ upd.note or "—" }}</td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="4">No status updates recorded yet.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

@@ -1,0 +1,82 @@
+<!-- =========================================================================
+     PROJECT: GroundZero Log (Field Comms & Incident Logbook)
+     FILE:    templates/new_report.html
+     PURPOSE: Form page to log a new field incident / SITREP into SQLite.
+     ========================================================================= -->
+{% extends "base.html" %}
+
+{% block title %}Log New SITREP — GroundZero Log{% endblock %}
+
+{% block content %}
+<div class="section-header">
+    <h2>Log New Situation Report (SITREP)</h2>
+    <p>Submit a new field report with unit callsign, sector location, severity, and details.</p>
+</div>
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+        {% for category, message in messages %}
+            <div class="alert alert-{{ category }}">{{ message }}</div>
+        {% endfor %}
+    {% endif %}
+{% endwith %}
+
+<div class="form-panel">
+    <form method="POST" action="{{ url_for('new_report') }}" class="sitrep-form">
+        <div class="form-row">
+            <div class="form-group">
+                <label for="title">Incident Title *</label>
+                <input type="text" id="title" name="title" placeholder="e.g., Radio Repeater Battery Low" required />
+            </div>
+            <div class="form-group">
+                <label for="unit_callsign">Unit Callsign *</label>
+                <input type="text" id="unit_callsign" name="unit_callsign" placeholder="e.g., Alpha-3" required />
+            </div>
+        </div>
+
+        <div class="form-row">
+            <div class="form-group">
+                <label for="sector">Sector / Location *</label>
+                <input type="text" id="sector" name="sector" placeholder="e.g., Sector West-1" required />
+            </div>
+            <div class="form-group">
+                <label for="category">Category</label>
+                <select id="category" name="category">
+                    {% for cat in categories %}
+                        <option value="{{ cat }}">{{ cat }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+        </div>
+
+        <div class="form-row">
+            <div class="form-group">
+                <label for="severity">Severity</label>
+                <select id="severity" name="severity">
+                    {% for sev in severities %}
+                        <option value="{{ sev }}" {% if sev == 'Medium' %}selected{% endif %}>{{ sev }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="status">Initial Status</label>
+                <select id="status" name="status">
+                    {% for st in statuses %}
+                        <option value="{{ st }}">{{ st }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label for="description">Field Details / Observations *</label>
+            <textarea id="description" name="description" rows="4" placeholder="Describe what happened, impact, and any immediate action taken..." required></textarea>
+        </div>
+
+        <div class="form-actions">
+            <a href="{{ url_for('index') }}" class="btn btn-secondary">Cancel</a>
+            <button type="submit" class="btn btn-primary">Submit SITREP</button>
+        </div>
+    </form>
+</div>
+{% endblock %}
