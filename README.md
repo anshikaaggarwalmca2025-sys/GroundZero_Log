@@ -16,13 +16,13 @@ A full-stack tactical field incident and SITREP tracking web application built w
 ## Screenshots
 
 ### Command Dashboard & Filters
-![Command Dashboard](screenshots/dashboard.png)
+![Command Dashboard](dashboard.png)
 
 ### Incident Detail & Audit Trail
-![Incident Detail & Audit Trail](screenshots/incident-detail.png)
+![Incident Detail & Audit Trail](incident-detail.png)
 
 ### New Incident Report
-![New Incident Report](screenshots/new-report.png)
+![New Incident Report](new-report.png)
 
 ## Local Setup
 ```bash
